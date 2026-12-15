@@ -1,0 +1,5 @@
+Loop:
+    Set p to allocate 4.
+    If p equals 0 then exit loop.
+    Set count to count plus 1.
+End of loop.

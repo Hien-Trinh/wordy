@@ -3,11 +3,15 @@ package wordy.parser;
 import org.junit.jupiter.api.Test;
 
 import wordy.ast.ASTNode;
+import wordy.ast.AllocateNode;
 import wordy.ast.AssignmentNode;
 import wordy.ast.BinaryExpressionNode;
 import wordy.ast.BlockNode;
 import wordy.ast.ConditionalNode;
 import wordy.ast.ConstantNode;
+import wordy.ast.FreeNode;
+import wordy.ast.HeapReadNode;
+import wordy.ast.HeapWriteNode;
 import wordy.ast.LoopExitNode;
 import wordy.ast.LoopNode;
 import wordy.ast.VariableNode;
@@ -26,6 +30,60 @@ public class WordyParserTest {
         assertEquals(new ConstantNode(37.2),  parseExpression("37.2"));
         assertEquals(new ConstantNode(-37.2), parseExpression("-37.2"));
         assertParseError(() -> parseExpression("-37..2"));
+    }
+
+    @Test
+    void testHeapExpressions() {
+        assertEquals(
+            new AllocateNode(new ConstantNode(3)),
+            parseExpression("allocate 3"));
+        assertEquals(  // heap operators take the whole expression to their right
+            new HeapReadNode(
+                new BinaryExpressionNode(
+                    BinaryExpressionNode.Operator.ADDITION,
+                    new VariableNode("p"),
+                    new ConstantNode(1))),
+            parseExpression("value at p plus 1"));
+        assertEquals(
+            new BinaryExpressionNode(
+                BinaryExpressionNode.Operator.ADDITION,
+                new HeapReadNode(new VariableNode("p")),
+                new ConstantNode(1)),
+            parseExpression("(value at p) plus 1"));
+        assertEquals(
+            new HeapReadNode(new HeapReadNode(new VariableNode("p"))),
+            parseExpression("value at value at p"));
+    }
+
+    @Test
+    void testHeapStatements() {
+        assertEquals(
+            new AssignmentNode(new VariableNode("p"), new AllocateNode(new ConstantNode(3))),
+            parseStatement("Set p to allocate 3"));
+        assertEquals(
+            new HeapWriteNode(
+                new BinaryExpressionNode(
+                    BinaryExpressionNode.Operator.ADDITION,
+                    new VariableNode("p"),
+                    new ConstantNode(1)),
+                new ConstantNode(42)),
+            parseStatement("Set value at p plus 1 to 42"));
+        assertEquals(
+            new FreeNode(new VariableNode("p")),
+            parseStatement("Free p"));
+        assertParseError(() -> parseStatement("Free"));
+        assertParseError(() -> parseStatement("Set value at p"));
+    }
+
+    @Test
+    void testHeapWordsStillWorkAsVariables() {
+        assertEquals(
+            new AssignmentNode(new VariableNode("value"), new ConstantNode(3)),
+            parseStatement("Set value to 3"));
+        assertEquals(new VariableNode("allocated"), parseExpression("allocated"));
+        assertEquals(
+            new AssignmentNode(new VariableNode("freedom"), new VariableNode("free")),
+            parseStatement("Set freedom to free"));
     }
 
     @Test

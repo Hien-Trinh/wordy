@@ -1,0 +1,7 @@
+Set p to allocate 2.
+Set value at p to 42.
+Free p.
+Set before to value at p.
+Set q to allocate 2.
+Set value at q to 99.
+Set after to value at p.

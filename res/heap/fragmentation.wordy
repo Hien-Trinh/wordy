@@ -1,0 +1,9 @@
+Set a to allocate 3.
+Set b to allocate 3.
+Set c to allocate 3.
+Set d to allocate 3.
+Free a.
+Free c.
+Set big to allocate 5.
+Free b.
+Set merged to allocate 5.
