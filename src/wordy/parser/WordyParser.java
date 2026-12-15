@@ -12,12 +12,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import wordy.ast.ASTNode;
+import wordy.ast.AllocateNode;
 import wordy.ast.AssignmentNode;
 import wordy.ast.BinaryExpressionNode;
 import wordy.ast.BlockNode;
 import wordy.ast.ConditionalNode;
 import wordy.ast.ConstantNode;
 import wordy.ast.ExpressionNode;
+import wordy.ast.FreeNode;
+import wordy.ast.HeapReadNode;
+import wordy.ast.HeapWriteNode;
 import wordy.ast.LoopExitNode;
 import wordy.ast.LoopNode;
 import wordy.ast.StatementNode;
@@ -82,10 +86,29 @@ public class WordyParser extends BaseParser<ASTNode> {
 
     Rule Statement() {
         return FirstOf(
+            HeapWrite(),
             Assignment(),
             Conditional(),
             Loop(),
-            LoopExit());
+            LoopExit(),
+            Free());
+    }
+
+    Rule HeapWrite() {
+        return Sequence(
+            KeyPhrase("set"),
+            Keyword("value at"),
+            Expression(),
+            KeyPhrase("to"),
+            Expression(),
+            push(new HeapWriteNode((ExpressionNode) pop(1), (ExpressionNode) pop())));
+    }
+
+    Rule Free() {
+        return Sequence(
+            Keyword("free"),
+            Expression(),
+            push(new FreeNode((ExpressionNode) pop())));
     }
 
     Rule Conditional() {
@@ -204,7 +227,25 @@ public class WordyParser extends BaseParser<ASTNode> {
     }
 
     Rule Atom() {
-        return FirstOf(Number(), Variable(), Parens());
+        // Heap atoms must come before Variable, which would happily match the word “allocate”
+        return FirstOf(Number(), Allocate(), HeapRead(), Variable(), Parens());
+    }
+
+    // “allocate” and “value at” take the whole expression to their right, so “value at p plus 1”
+    // reads cell p+1. Use parentheses to add to the value instead: “(value at p) plus 1”.
+
+    Rule Allocate() {
+        return Sequence(
+            Keyword("allocate"),
+            Expression(),
+            push(new AllocateNode((ExpressionNode) pop())));
+    }
+
+    Rule HeapRead() {
+        return Sequence(
+            Keyword("value at"),
+            Expression(),
+            push(new HeapReadNode((ExpressionNode) pop())));
     }
 
     Rule Parens() {
@@ -246,6 +287,20 @@ public class WordyParser extends BaseParser<ASTNode> {
         List<Object> rules = new ArrayList<>();
         for(var word: phrase.split(" ")) {
             rules.add(word);
+            rules.add(OptionalSpace());
+        }
+        return Sequence(rules.toArray());
+    }
+
+    /**
+     * Like KeyPhrase, but each word must end at a word boundary, so that a variable named
+     * “allocated” or “freedom” is not mistaken for a keyword followed by a variable.
+     */
+    Rule Keyword(String phrase) {
+        List<Object> rules = new ArrayList<>();
+        for(var word: phrase.split(" ")) {
+            rules.add(word);
+            rules.add(TestNot(FirstOf(CharRange('a', 'z'), "_")));
             rules.add(OptionalSpace());
         }
         return Sequence(rules.toArray());

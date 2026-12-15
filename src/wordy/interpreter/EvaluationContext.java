@@ -19,9 +19,19 @@ import wordy.ast.ASTNode;
 public class EvaluationContext {
     private final Map<String,Double> variables = new LinkedHashMap<>();
     private final Tracer tracer;
+    private final Heap heap;
+
+    public EvaluationContext(Tracer tracer, Heap heap) {
+        this.tracer = tracer;
+        this.heap = heap;
+    }
 
     public EvaluationContext(Tracer tracer) {
-        this.tracer = tracer;
+        this(tracer, new Heap(1024));
+    }
+
+    public EvaluationContext(Heap heap) {
+        this((node, ctx, phase, result) -> { }, heap);
     }
 
     public EvaluationContext() {
@@ -41,6 +51,13 @@ public class EvaluationContext {
      */
     public void set(String name, double value) {
         variables.put(name, value);
+    }
+
+    /**
+     * The memory that allocate, free, and "value at" operate on.
+     */
+    public Heap heap() {
+        return heap;
     }
 
     public Map<String, Double> allVariables() {

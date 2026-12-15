@@ -1,0 +1,6 @@
+Set p to allocate 3.
+Set value at p to 10.
+Set value at p plus 1 to 20.
+Set value at p plus 2 to (value at p) plus (value at p plus 1).
+Set total to value at p plus 2.
+Free p.
